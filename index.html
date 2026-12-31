@@ -2,129 +2,152 @@
 <html lang="ar" dir="rtl"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FreeFlix</title>
-<link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css">
-<script src="https://cdn.plyr.io/3.7.8/plyr.polyfilled.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
-body{background:#0b0b0f;color:#fff;padding-bottom:70px}
-header{position:fixed;top:0;right:0;left:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#000d}
+body{background:#0b0b0f;color:#fff;padding-bottom:30px}
+header{position:fixed;top:0;right:0;left:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#000e}
 .logo{color:#e50914;font-size:24px;font-weight:900}
-button{background:#222;color:#fff;border:0;padding:8px 11px;border-radius:20px}
+button{background:#222;color:#fff;border:0;padding:9px 13px;border-radius:20px}
 .red{background:#e50914;font-weight:bold}
-.hero{height:52vh;background:url('https://image.tmdb.org/t/p/original/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg') center/cover;display:flex;align-items:flex-end;padding:22px 16px;margin-top:52px}
-input{width:calc(100% - 32px);margin:16px;padding:13px;border-radius:10px;border:1px solid #333;background:#17171d;color:#fff;font-size:16px}
-h2{padding:8px 16px 12px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 16px 20px}
-.card img{width:100%;height:165px;object-fit:cover;border-radius:10px;background:#222}
-.card p{font-size:13px;margin-top:6px;text-align:center;height:32px;overflow:hidden}
+.hero{margin-top:54px;padding:28px 16px;background:linear-gradient(135deg,#3b0005,#111)}
+.hero h1{font-size:30px;margin-bottom:8px}.hero p{color:#ccc;line-height:1.6}
+.search{display:flex;gap:8px;padding:16px}
+input{flex:1;padding:13px;border-radius:10px;border:1px solid #333;background:#17171d;color:#fff;font-size:16px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:0 16px 14px;scrollbar-width:none}
+.tabs button{white-space:nowrap}.tabs .active{background:#e50914}
+h2{padding:6px 16px 12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 16px}
+.card{cursor:pointer}
+.card img{width:100%;height:165px;object-fit:cover;border-radius:10px;background:#1c1c22}
+.card p{font-size:13px;margin-top:6px;text-align:center;height:34px;overflow:hidden;line-height:1.3}
+#status{text-align:center;color:#bbb;padding:18px}
+#more{display:block;margin:6px auto 24px;padding:13px 28px;font-size:16px}
 .modal{display:none;position:fixed;inset:0;background:#000;z-index:50;padding-top:52px;overflow:auto}
 .close{position:absolute;top:12px;left:14px;background:#e50914;width:38px;height:38px;border-radius:50%;font-size:20px;z-index:3}
-.plyr{--plyr-color-main:#e50914;aspect-ratio:16/9}
-#title{padding:16px;font-size:19px;font-weight:bold}
-#msg{padding:0 16px;color:#bbb}
-.ep{display:block;width:calc(100% - 32px);margin:10px 16px;padding:14px;text-align:right;background:#1c1c22;border:1px solid #333;border-radius:10px}
-.bottom{position:fixed;bottom:0;right:0;left:0;background:#111;display:flex;justify-content:space-around;padding:12px}
+iframe{width:100%;aspect-ratio:16/9;border:0;background:#000}
+#title{padding:16px;font-size:19px;font-weight:bold;line-height:1.5}
+#desc{padding:0 16px 24px;color:#bbb;line-height:1.7;font-size:14px}
 </style></head><body>
-<header><div class="logo">FreeFlix</div>
-<div><button onclick="go('movies')">أفلام</button> <button onclick="go('series')">مسلسلات</button> <button class="red" onclick="addSource()">+ مصدر</button></div></header>
 
-<div class="hero"><div><h1>Dune: Part Two</h1><br><button class="red" onclick="playItem(all[0])">▶ شاهد الآن</button></div></div>
-<input id="q" placeholder="🔎 قلب على فيلم أو مسلسل..." oninput="render()">
+<header><div class="logo">FreeFlix</div><button class="red" onclick="addSource()">+ مصدر M3U</button></header>
 
-<h2 id="movies">🎬 أفلام</h2><div class="grid" id="movieGrid"></div>
-<h2 id="series">📺 مسلسلات</h2><div class="grid" id="seriesGrid"></div>
+<div class="hero">
+<h1>آلاف الأفلام والمسلسلات</h1>
+<p>مكتبة عربية ومترجمة كتتحمل مباشرة من Archive.org، وكل فيديو مطابق للعنوان ديالو.</p>
+</div>
 
-<div class="modal" id="modal"><button class="close" onclick="closePlayer()">×</button>
-<video id="video" playsinline controls preload="none"></video>
-<div id="title"></div><div id="msg"></div><div id="episodes"></div></div>
-<div class="bottom"><span>🏠 الرئيسية</span><span onclick="go('movies')">🎬 أفلام</span><span onclick="go('series')">📺 مسلسلات</span></div>
+<div class="search">
+<input id="q" placeholder="🔎 قلب بالعربية أو English...">
+<button class="red" onclick="startSearch()">قلب</button>
+</div>
+
+<div class="tabs" id="tabs">
+<button class="active" data-q='mediatype:(movies) AND (language:(ara) OR language:(arabic))'>🇲🇦 عربي / مترجم</button>
+<button data-q='mediatype:(movies) AND collection:(feature_films)'>🎬 أفلام عالمية</button>
+<button data-q='mediatype:(movies) AND (title:(مسلسل) OR title:(series) OR title:(episode) OR title:(الحلقة))'>📺 مسلسلات وحلقات</button>
+<button data-q='mediatype:(movies) AND (language:(ara)) AND (subject:(animation) OR title:(كرتون))'>🧸 كرتون عربي</button>
+<button data-q='mediatype:(movies) AND collection:(moviesandfilms)'>🔥 الأكثر تحميلا</button>
+</div>
+
+<h2 id="heading">🇲🇦 عربي / مترجم</h2>
+<div class="grid" id="grid"></div>
+<div id="status">جاري تحميل المكتبة...</div>
+<button id="more" class="red" onclick="loadMore()">⬇ زيد المزيد</button>
+
+<div class="modal" id="modal">
+<button class="close" onclick="closePlayer()">×</button>
+<iframe id="player" allowfullscreen allow="autoplay; fullscreen"></iframe>
+<div id="title"></div><div id="desc"></div>
+</div>
 
 <script>
-const demo=[
-'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
-'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8',
-'https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8'];
-const P=id=>'https://image.tmdb.org/t/p/w500/'+id;
-let catalog=[
-['Dune: Part Two','1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg','movie'],['John Wick 4','vZloFAK7NmvMGKE7VkF5UHaz0I.jpg','movie'],
-['Oppenheimer','8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg','movie'],['The Batman','74xTEgt7R36Fpooo50r9T25onhq.jpg','movie'],
-['Spider-Verse','8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg','movie'],['Avatar 2','t6HIqrRAclMCA60NsSmeqe9RmNV.jpg','movie'],
-['Top Gun Maverick','62HCnUTziyWcpDaBO2i1DX17ljH.jpg','movie'],['Joker','udDclJoHjfjb8Ekgsd4FDteOkCU.jpg','movie'],
-['Avengers Endgame','or06FN3Dka5tukK1e9sl16pB3iy.jpg','movie'],['Interstellar','gEU2QniE6E77NI6lCU6MxlNBvIx.jpg','movie'],
-['Inception','9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg','movie'],['Titanic','9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg','movie'],
-['Breaking Bad','ggFHVNu6YYI5L9pCfOacjizRGt.jpg','series'],['Money Heist','reEMJA1uzscCbkpeRJeTT2bjqUp.jpg','series'],
-['Wednesday','9PFonBhy4cQy2Jz20NpMygczOkv.jpg','series'],['Stranger Things','49WJfeN0moxb9IPfGn8AIqMGskD.jpg','series'],
-['The Witcher','7vjaCdMw15FEbXyLQTVa04URsPm.jpg','series'],['Peaky Blinders','vUUqzWa2LnHIVqkaKVlVGkVcZIW.jpg','series'],
-['Squid Game','dDlEmu3EZ0Pgg93K2SVNLCjCSvE.jpg','series'],['Lupin','sgxawbFB5Vi5OkPWQLNfl3dvkNJ.jpg','series'],
-['Dark','apbrbWs8M9lyOpJYU5WXrpFbk1Z.jpg','series'],['The Last of Us','uKvVjHNqB5VmOrdxqAt2F7J78ED.jpg','series']
-].map((x,i)=>({title:x[0],img:P(x[1]),type:x[2],src:demo[i%3],
- episodes:[1,2,3].map(n=>({title:'الحلقة '+n,src:demo[(i+n)%3]}))}));
+let query=document.querySelector('.tabs .active').dataset.q;
+let page=1, loading=false, custom=[];
 
-let saved=JSON.parse(localStorage.getItem('freeflix')||'[]');
-let all=[...saved,...catalog];
+try{custom=JSON.parse(localStorage.getItem('freeflix')||'[]')}catch(e){}
 
-function render(){
- const s=q.value.toLowerCase();
- const show=(el,type)=>{
-  el.innerHTML='';
-  all.filter(x=>x.type==type && x.title.toLowerCase().includes(s)).slice(0,300).forEach(x=>{
-   const d=document.createElement('div');d.className='card';
-   d.innerHTML=`<img loading="lazy" src="${x.img||''}"><p>${x.title}</p>`;
-   d.onclick=()=>x.type=='series'&&x.episodes?openSeries(x):playItem(x);
-   el.appendChild(d);
-  });
+document.querySelectorAll('#tabs button').forEach(b=>{
+ b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  heading.textContent=b.textContent;
+  query=b.dataset.q; page=1; grid.innerHTML=''; loadMore();
  };
- show(movieGrid,'movie');show(seriesGrid,'series');
+});
+q.addEventListener('keydown',e=>{if(e.key==='Enter')startSearch()});
+
+function startSearch(){
+ const s=q.value.trim(); if(!s)return;
+ heading.textContent='نتائج: '+s;
+ query=`mediatype:(movies) AND (title:(${s}) OR description:(${s}))`;
+ page=1; grid.innerHTML=''; loadMore();
 }
-render();
+
+async function loadMore(){
+ if(loading)return; loading=true;
+ status.textContent='جاري التحميل...';
+ const url='https://archive.org/advancedsearch.php?q='+encodeURIComponent(query)
+  +'&fl[]=identifier&fl[]=title&fl[]=description&fl[]=downloads'
+  +'&sort[]=downloads+desc&rows=60&page='+page+'&output=json';
+ try{
+  const data=await (await fetch(url)).json();
+  const docs=data.response.docs||[];
+  if(page===1 && custom.length && heading.textContent.includes('عربي')){
+    custom.slice(0,60).forEach(x=>addCard(x.title,x.img,()=>playCustom(x)));
+  }
+  docs.forEach(d=>{
+   const img='https://archive.org/services/img/'+encodeURIComponent(d.identifier);
+   addCard(d.title||d.identifier,img,()=>playArchive(d));
+  });
+  status.textContent=docs.length?('تحملو '+(grid.children.length)+' عنوان، ضغط زيد المزيد لآلاف أخرى'):'ما بقى والو في هاد القسم';
+  page++;
+ }catch(e){
+  status.textContent='تعذر التحميل، تأكد من الإنترنت وعاود ضغط زيد المزيد';
+ }
+ loading=false;
+}
+
+function addCard(title,img,onclick){
+ const d=document.createElement('div');d.className='card';
+ d.innerHTML=`<img loading="lazy" src="${img}" onerror="this.src='https://placehold.co/300x450/1c1c22/ffffff?text=FreeFlix'"><p></p>`;
+ d.querySelector('p').textContent=title;
+ d.onclick=onclick;
+ grid.appendChild(d);
+}
+
+function playArchive(d){
+ modal.style.display='block';
+ title.textContent=d.title||d.identifier;
+ desc.textContent=(d.description||'').replace(/<[^>]*>/g,'').slice(0,600);
+ player.src='https://archive.org/embed/'+encodeURIComponent(d.identifier)+'?autoplay=1';
+ modal.scrollTop=0;
+}
+function playCustom(x){
+ modal.style.display='block';title.textContent=x.title;desc.textContent='';
+ player.src=x.src;modal.scrollTop=0;
+}
+function closePlayer(){player.src='';modal.style.display='none'}
 
 async function addSource(){
- const url=prompt('لصق رابط M3U ديالك هنا:');
- if(!url)return;
- msg.textContent='';alert('جاري تحميل المصدر، تسنى شوية...');
+ const url=prompt('لصق رابط M3U ديالك هنا:'); if(!url)return;
+ alert('جاري تحميل المصدر...');
  try{
   const text=await (await fetch(url)).text();
   const lines=text.split('\n');let items=[],cur=null;
   for(const line of lines){
    if(line.startsWith('#EXTINF')){
     cur={title:(line.split(',').pop()||'بدون عنوان').trim(),
-         img:(line.match(/tvg-logo="([^"]+)"/)||[])[1]||'',
-         type:/series|مسلسل/i.test(line)?'series':'movie'};
-   }else if(cur && line.trim().startsWith('http')){
+         img:(line.match(/tvg-logo="([^"]+)"/)||[])[1]||''};
+   }else if(cur&&line.trim().startsWith('http')){
     cur.src=line.trim();items.push(cur);cur=null;
    }
   }
   if(!items.length)throw 0;
-  saved=items;localStorage.setItem('freeflix',JSON.stringify(items.slice(0,1000)));
-  all=[...items,...catalog];render();
-  alert('تزادو '+items.length+' عنوان من المصدر ديالك');
- }catch(e){alert('ما قدرناش نقراو هاد الرابط. تأكد بلي هو رابط M3U خدام وكيسمح بالوصول من المتصفح')}
+  localStorage.setItem('freeflix',JSON.stringify(items.slice(0,1000)));
+  alert('تزادو '+items.length+' عنوان. عاود حدث الصفحة وغادي يبانو في الأول');
+ }catch(e){alert('ما قدرناش نقراو هاد الرابط')}
 }
 
-let hls,plyr;
-function load(src,poster){
- if(!plyr)plyr=new Plyr('#video',{controls:['play-large','rewind','play','fast-forward','progress','current-time','duration','mute','settings','fullscreen'],seekTime:10,ratio:'16:9'});
- const v=document.getElementById('video');v.poster=poster||'';
- msg.textContent='جاري التحميل...';
- if(hls){hls.destroy();hls=null}
- if(src.includes('.m3u8')&&window.Hls&&Hls.isSupported()){
-  hls=new Hls({enableWorker:true,maxBufferLength:30});
-  hls.loadSource(src);hls.attachMedia(v);
-  hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
- }else{v.src=src;v.play().catch(()=>{})}
- v.onplaying=()=>msg.textContent='';
-}
-function playItem(x){modal.style.display='block';title.textContent=x.title;episodes.innerHTML='';load(x.src,x.img)}
-function openSeries(x){
- modal.style.display='block';title.textContent=x.title;episodes.innerHTML='';
- x.episodes.forEach(ep=>{
-  const b=document.createElement('button');b.className='ep';b.textContent='▶ '+ep.title;
-  b.onclick=()=>{title.textContent=x.title+' - '+ep.title;load(ep.src,x.img);modal.scrollTop=0};
-  episodes.appendChild(b);
- });
- load(x.episodes[0].src,x.img);
-}
-function closePlayer(){const v=document.getElementById('video');if(plyr)plyr.pause();if(hls)hls.destroy();v.removeAttribute('src');v.load();modal.style.display='none'}
-function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth'})}
-</script></body></html>
+loadMore();
+</script>
+</body></html>
