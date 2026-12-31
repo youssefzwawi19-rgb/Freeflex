@@ -2,70 +2,125 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FreeFlix</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
-body{background:#0b0b0f;color:#fff}
-header{position:fixed;top:0;width:100%;padding:15px;background:linear-gradient(#000c,transparent);display:flex;justify-content:space-between;z-index:9}
-.logo{color:#e50914;font-size:28px;font-weight:900}
-input{background:#222;border:1px solid #555;color:#fff;border-radius:20px;padding:8px 14px;width:45%}
-.hero{height:65vh;background:url(https://image.tmdb.org/t/p/original/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg) center/cover;display:flex;align-items:end;padding:25px}
-.hero h1{font-size:42px}.hero p{color:#ddd;margin:10px 0}
-.btn{background:#e50914;color:#fff;border:0;padding:12px 24px;border-radius:8px;font-size:17px}
-h2{margin:22px 15px 10px}
-.row{display:flex;gap:12px;overflow-x:auto;padding:0 15px 10px}
-.card{min-width:140px;cursor:pointer}
-.card img{width:140px;height:210px;object-fit:cover;border-radius:12px}
-.card p{font-size:14px;margin-top:6px}
-#player{display:none;position:fixed;inset:0;background:#000;z-index:20;padding:15px}
-video{width:100%;margin-top:40px;border-radius:12px}
-.close{float:left;background:#e50914;color:#fff;border:0;padding:10px 16px;border-radius:8px}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0b0b0f;color:#fff;padding-bottom:70px}
+header{position:fixed;top:0;right:0;left:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:linear-gradient(#000c,transparent)}
+.logo{color:#e50914;font-size:26px;font-weight:900}
+nav button{background:#222;color:#fff;border:0;padding:8px 12px;border-radius:20px;margin-left:6px}
+.hero{height:62vh;background:url('https://image.tmdb.org/t/p/original/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg') center/cover;display:flex;align-items:flex-end;padding:24px 16px}
+.hero h1{font-size:34px;margin-bottom:8px}
+.play{background:#e50914;color:#fff;border:0;padding:12px 22px;border-radius:8px;font-size:17px;font-weight:bold}
+section{padding:18px 0 4px}
+h2{padding:0 16px 12px;font-size:20px}
+.row{display:flex;gap:12px;overflow-x:auto;padding:0 16px 14px;scrollbar-width:none}
+.card{min-width:128px;cursor:pointer}
+.card img{width:128px;height:190px;object-fit:cover;border-radius:10px;background:#222}
+.card p{font-size:14px;margin-top:7px;text-align:center}
+.modal{display:none;position:fixed;inset:0;background:#000;z-index:50;padding-top:52px}
+.close{position:absolute;top:12px;left:14px;background:#e50914;color:#fff;border:0;width:38px;height:38px;border-radius:50%;font-size:20px}
+video{width:100%;max-height:56vh;background:#000}
+#title{padding:16px;font-size:20px;font-weight:bold}
+.ep{display:block;width:calc(100% - 32px);margin:0 16px 10px;padding:14px;text-align:right;background:#1c1c22;color:#fff;border:1px solid #333;border-radius:10px;font-size:16px}
+#msg{padding:0 16px 12px;color:#bbb}
+.bottom{position:fixed;bottom:0;right:0;left:0;background:#111;display:flex;justify-content:space-around;padding:12px;border-top:1px solid #222}
 </style>
 </head>
 <body>
-<header><div class="logo">FreeFlix</div><input id="s" placeholder="قلب على فيلم..." oninput="search()"></header>
+<header>
+<div class="logo">FreeFlix</div>
+<nav>
+<button onclick="go('movies')">أفلام</button>
+<button onclick="go('series')">مسلسلات</button>
+</nav>
+</header>
 
-<section class="hero"><div>
-<h1>أفلام ومسلسلات</h1>
-<p>عالمية وعربية، بجودة عالية وصورة واضحة</p>
-<button class="btn" onclick="play(videos[0])">▶ شغل دابا</button>
-</div></section>
-
-<h2>🔥 الأكثر مشاهدة</h2><div class="row" id="r1"></div>
-<h2>🎬 أفلام عالمية</h2><div class="row" id="r2"></div>
-<h2>⭐ مختارات ليك</h2><div class="row" id="r3"></div>
-
-<div id="player">
-<button class="close" onclick="closeP()">✕ سد</button>
-<h2 id="title"></h2>
-<video id="v" controls playsinline></video>
-<p style="color:#aaa;margin-top:12px">تقدر تزيد روابطك الخاصة في الكود في بلاصة videos وغادي تخدم هنا مباشرة.</p>
+<div class="hero">
+<div>
+<h1>Dune: Part Two</h1>
+<button class="play" onclick="playVideo(movies[0])">▶ شاهد الآن</button>
+</div>
 </div>
 
+<section id="movies"><h2>الأكثر مشاهدة</h2><div class="row" id="movieRow"></div></section>
+<section id="series"><h2>مسلسلات</h2><div class="row" id="seriesRow"></div></section>
+
+<div class="modal" id="modal">
+<button class="close" onclick="closePlayer()">×</button>
+<video id="video" controls playsinline preload="metadata"></video>
+<div id="title"></div>
+<div id="msg"></div>
+<div id="episodes"></div>
+</div>
+
+<div class="bottom"><span>🏠 الرئيسية</span><span onclick="go('movies')">🎬 أفلام</span><span onclick="go('series')">📺 مسلسلات</span></div>
+
 <script>
-const videos=[
-"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
-"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"
-];
+const base='https://storage.googleapis.com/gtv-videos-bucket/sample/';
 const movies=[
-["Avatar","https://image.tmdb.org/t/p/w500/kyeqWdyUXW608qlYkRqosgbbJyK.jpg"],
-["John Wick 4","https://image.tmdb.org/t/p/w500/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg"],
-["Dune","https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg"],
-["Spider-Man","https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg"],
-["Joker","https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg"],
-["Avengers","https://image.tmdb.org/t/p/w500/RYMX2wcKCBAr24UyPD7xwmjaTn.jpg"],
-["Interstellar","https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg"],
-["Inception","https://image.tmdb.org/t/p/w500/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg"]
+{title:'Dune: Part Two',img:'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',src:base+'BigBuckBunny.mp4'},
+{title:'John Wick 4',img:'https://image.tmdb.org/t/p/w500/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg',src:base+'ElephantsDream.mp4'},
+{title:'Oppenheimer',img:'https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg',src:base+'Sintel.mp4'},
+{title:'Spider-Verse',img:'https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',src:base+'TearsOfSteel.mp4'},
+{title:'The Batman',img:'https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg',src:base+'ForBiggerBlazes.mp4'}
 ];
-function card(m,i){return `<div class="card" onclick="play(videos[${i%4}],'${m[0]}')"><img src="${m[1]}"><p>${m[0]}</p></div>`}
-function fill(id,list){document.getElementById(id).innerHTML=list.map(card).join("")}
-fill("r1",movies);fill("r2",[...movies].reverse());fill("r3",movies.slice(3).concat(movies.slice(0,3)));
-function play(src,t="FreeFlix"){player.style.display="block";title.textContent=t;v.src=src;v.play()}
-function closeP(){v.pause();player.style.display="none"}
-function search(){let q=s.value.toLowerCase();fill("r1",movies.filter(m=>m[0].toLowerCase().includes(q)))}
+const series=[
+{title:'Breaking Bad',img:'https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg',episodes:[
+{title:'الحلقة 1',src:base+'ForBiggerEscapes.mp4'},
+{title:'الحلقة 2',src:base+'ForBiggerFun.mp4'},
+{title:'الحلقة 3',src:base+'ForBiggerJoyrides.mp4'}]},
+{title:'Money Heist',img:'https://image.tmdb.org/t/p/w500/reEMJA1uzscCbkpeRJeTT2bjqUp.jpg',episodes:[
+{title:'الحلقة 1',src:base+'ForBiggerMeltdowns.mp4'},
+{title:'الحلقة 2',src:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'},
+{title:'الحلقة 3',src:base+'SubaruOutbackOnStreetAndDirt.mp4'}]},
+{title:'Wednesday',img:'https://image.tmdb.org/t/p/w500/9PFonBhy4cQy2Jz20NpMygczOkv.jpg',episodes:[
+{title:'الحلقة 1',src:base+'VolkswagenGTIReview.mp4'},
+{title:'الحلقة 2',src:base+'WeAreGoingOnBullrun.mp4'}]},
+{title:'Stranger Things',img:'https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg',episodes:[
+{title:'الحلقة 1',src:base+'WhatCarCanYouGetForAGrand.mp4'},
+{title:'الحلقة 2',src:base+'ForBiggerBlazes.mp4'}]}
+];
+let hls;
+function card(item,fn){
+ const d=document.createElement('div');d.className='card';
+ d.innerHTML=`<img src="${item.img}"><p>${item.title}</p>`;
+ d.onclick=()=>fn(item);return d;
+}
+movies.forEach(m=>movieRow.appendChild(card(m,playVideo)));
+series.forEach(s=>seriesRow.appendChild(card(s,openSeries)));
+function load(src){
+ const v=document.getElementById('video');
+ msg.textContent='جاري تحميل الفيديو...';
+ if(hls){hls.destroy();hls=null}
+ if(src.includes('.m3u8') && window.Hls && Hls.isSupported()){
+   hls=new Hls();hls.loadSource(src);hls.attachMedia(v);
+   hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play());
+ }else{
+   v.src=src;v.load();v.play().catch(()=>{msg.textContent='اضغط على زر التشغيل في الفيديو'});
+ }
+ v.onplaying=()=>msg.textContent='';
+ v.onerror=()=>msg.textContent='تعذر تحميل هاد الفيديو، جرب واحد آخر';
+}
+function playVideo(m){
+ modal.style.display='block';title.textContent=m.title;episodes.innerHTML='';load(m.src);
+}
+function openSeries(s){
+ modal.style.display='block';title.textContent=s.title;episodes.innerHTML='';
+ s.episodes.forEach(ep=>{
+   const b=document.createElement('button');b.className='ep';b.textContent='▶ '+ep.title;
+   b.onclick=()=>{title.textContent=s.title+' - '+ep.title;load(ep.src);window.scrollTo(0,0)};
+   episodes.appendChild(b);
+ });
+ load(s.episodes[0].src);
+}
+function closePlayer(){
+ const v=document.getElementById('video');v.pause();v.removeAttribute('src');v.load();
+ if(hls)hls.destroy();modal.style.display='none';
+}
+function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth'})}
 </script>
 </body>
 </html>
