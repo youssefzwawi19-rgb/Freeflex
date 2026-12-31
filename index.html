@@ -18,7 +18,7 @@ input{flex:1;padding:13px;border-radius:10px;border:1px solid #333;background:#1
 .card{cursor:pointer}
 .card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:#1c1c22}
 .card p{font-size:13px;margin-top:6px;text-align:center;height:34px;overflow:hidden}
-#status{text-align:center;color:#bbb;padding:18px}
+#status{text-align:center;color:#bbb;padding:18px;line-height:2}
 .modal{display:none;position:fixed;inset:0;background:#000;z-index:50;padding-top:52px;overflow:auto}
 .close{position:absolute;top:12px;left:14px;background:#e50914;width:38px;height:38px;border-radius:50%;font-size:20px;z-index:3}
 video{width:100%;aspect-ratio:16/9;background:#000}
@@ -52,15 +52,14 @@ video{width:100%;aspect-ratio:16/9;background:#000}
 </div>
 
 <script>
-let custom=[];
+let custom=[], lastTerm='action';
 try{custom=JSON.parse(localStorage.getItem('freeflix')||'[]')}catch(e){}
 
 document.querySelectorAll('#tabs button').forEach(b=>{
  b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));
   b.classList.add('active');
-  if(b.dataset.series)loadSeries();
-  else loadMovies(b.dataset.term);
+  if(b.dataset.series)loadSeries();else loadMovies(b.dataset.term);
  };
 });
 q.addEventListener('keydown',e=>{if(e.key==='Enter')searchMovies()});
@@ -70,63 +69,4 @@ function card(title,img,onclick){
  const d=document.createElement('div');d.className='card';
  d.innerHTML=`<img loading="lazy" src="${img}"><p></p>`;
  d.querySelector('p').textContent=title;
- d.onclick=onclick;grid.appendChild(d);
-}
-
-async function loadMovies(term){
- grid.innerHTML='';status.textContent='جاري التحميل...';
- if(custom.length)custom.slice(0,90).forEach(x=>card(x.title,x.img,()=>play(x.title,x.src,'')));
- try{
-  const url='https://itunes.apple.com/search?term='+encodeURIComponent(term)
-   +'&media=movie&entity=movie&limit=200&country=US';
-  const data=await (await fetch(url)).json();
-  const seen=new Set();let n=0;
-  (data.results||[]).forEach(m=>{
-   if(!m.previewUrl||seen.has(m.trackName))return;
-   seen.add(m.trackName);n++;
-   const img=(m.artworkUrl100||'').replace('100x100','400x600');
-   card(m.trackName,img,()=>play(m.trackName,m.previewUrl,m.longDescription||m.shortDescription||''));
-  });
-  status.textContent=n?('بانو '+n+' فيلم، ضغط على أي واحد وغادي يبدا مباشرة'):'ما لقينا والو، جرب كلمة أخرى';
- }catch(e){status.textContent='تعذر التحميل، تأكد من الإنترنت'}
-}
-
-async function loadSeries(){
- grid.innerHTML='';status.textContent='جاري تحميل المسلسلات...';
- try{
-  const pages=[0,1,2];
-  let all=[];
-  for(const p of pages){
-   const data=await (await fetch('https://api.tvmaze.com/shows?page='+p)).json();
-   all=all.concat(data);
-  }
-  all.filter(s=>s.image).slice(0,180).forEach(s=>{
-   card(s.name,s.image.medium,()=>{
-    modal.style.display='block';
-    title.textContent=s.name;
-    desc.innerHTML=(s.summary||'').replace(/<[^>]*>/g,'')
-      +'<br><br>هادا مسلسل للعرض في الكتالوج. باش تشوف الحلقات كاملة خاصك تزيد مصدر M3U ديالك من زر + مصدر.';
-    video.removeAttribute('src');video.poster=s.image.original||s.image.medium;video.load();
-    modal.scrollTop=0;
-   });
-  });
-  status.textContent='بانو '+grid.children.length+' مسلسل';
- }catch(e){status.textContent='تعذر تحميل المسلسلات'}
-}
-
-function play(name,src,description){
- modal.style.display='block';
- title.textContent=name;
- desc.textContent=description;
- video.src=src;video.load();
- video.play().catch(()=>{});
- modal.scrollTop=0;
-}
-function closePlayer(){
- video.pause();video.removeAttribute('src');video.load();
- modal.style.display='none';
-}
-
-async function addSource(){
- const url=prompt('لصق رابط M3U ديالك هنا:');if(!url)return;
- alert('
+ d.onclick=onclick;grid.appendChild
