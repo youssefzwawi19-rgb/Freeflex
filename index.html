@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FreeFlix</title>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
 body{background:#0b0b0f;color:#fff;padding-bottom:70px}
@@ -20,70 +19,55 @@ h2{padding:0 16px 12px;font-size:20px}
 .card{min-width:128px;cursor:pointer}
 .card img{width:128px;height:190px;object-fit:cover;border-radius:10px;background:#222}
 .card p{font-size:14px;margin-top:7px;text-align:center}
-.modal{display:none;position:fixed;inset:0;background:#000;z-index:50;padding-top:52px}
-.close{position:absolute;top:12px;left:14px;background:#e50914;color:#fff;border:0;width:38px;height:38px;border-radius:50%;font-size:20px}
-video{width:100%;max-height:56vh;background:#000}
+.modal{display:none;position:fixed;inset:0;background:#000;z-index:50;padding-top:52px;overflow-y:auto}
+.close{position:absolute;top:12px;left:14px;background:#e50914;color:#fff;border:0;width:38px;height:38px;border-radius:50%;font-size:20px;z-index:2}
+iframe{width:100%;aspect-ratio:16/9;border:0;background:#000}
 #title{padding:16px;font-size:20px;font-weight:bold}
 .ep{display:block;width:calc(100% - 32px);margin:0 16px 10px;padding:14px;text-align:right;background:#1c1c22;color:#fff;border:1px solid #333;border-radius:10px;font-size:16px}
-#msg{padding:0 16px 12px;color:#bbb}
 .bottom{position:fixed;bottom:0;right:0;left:0;background:#111;display:flex;justify-content:space-around;padding:12px;border-top:1px solid #222}
 </style>
 </head>
 <body>
 <header>
 <div class="logo">FreeFlix</div>
-<nav>
-<button onclick="go('movies')">أفلام</button>
-<button onclick="go('series')">مسلسلات</button>
-</nav>
+<nav><button onclick="go('movies')">أفلام</button><button onclick="go('series')">مسلسلات</button></nav>
 </header>
 
-<div class="hero">
-<div>
+<div class="hero"><div>
 <h1>Dune: Part Two</h1>
 <button class="play" onclick="playVideo(movies[0])">▶ شاهد الآن</button>
-</div>
-</div>
+</div></div>
 
 <section id="movies"><h2>الأكثر مشاهدة</h2><div class="row" id="movieRow"></div></section>
 <section id="series"><h2>مسلسلات</h2><div class="row" id="seriesRow"></div></section>
 
 <div class="modal" id="modal">
 <button class="close" onclick="closePlayer()">×</button>
-<video id="video" controls playsinline preload="metadata"></video>
+<iframe id="player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 <div id="title"></div>
-<div id="msg"></div>
 <div id="episodes"></div>
 </div>
 
 <div class="bottom"><span>🏠 الرئيسية</span><span onclick="go('movies')">🎬 أفلام</span><span onclick="go('series')">📺 مسلسلات</span></div>
 
 <script>
-const base='https://storage.googleapis.com/gtv-videos-bucket/sample/';
 const movies=[
-{title:'Dune: Part Two',img:'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',src:base+'BigBuckBunny.mp4'},
-{title:'John Wick 4',img:'https://image.tmdb.org/t/p/w500/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg',src:base+'ElephantsDream.mp4'},
-{title:'Oppenheimer',img:'https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg',src:base+'Sintel.mp4'},
-{title:'Spider-Verse',img:'https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',src:base+'TearsOfSteel.mp4'},
-{title:'The Batman',img:'https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg',src:base+'ForBiggerBlazes.mp4'}
+{title:'Dune: Part Two',img:'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',yt:'Way9Dexny3w'},
+{title:'John Wick 4',img:'https://image.tmdb.org/t/p/w500/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg',yt:'qEVUtrk8_B4'},
+{title:'Oppenheimer',img:'https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg',yt:'uYPbbksJxIg'},
+{title:'Spider-Verse',img:'https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',yt:'tgB1wUcmbbw'},
+{title:'The Batman',img:'https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg',yt:'mqqft2x_Aa4'}
 ];
 const series=[
 {title:'Breaking Bad',img:'https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg',episodes:[
-{title:'الحلقة 1',src:base+'ForBiggerEscapes.mp4'},
-{title:'الحلقة 2',src:base+'ForBiggerFun.mp4'},
-{title:'الحلقة 3',src:base+'ForBiggerJoyrides.mp4'}]},
+{title:'الحلقة 1',yt:'HhesaQXLuRY'},{title:'الحلقة 2',yt:'F1HNuAE9WdU'},{title:'الحلقة 3',yt:'XZ8daibM3AE'}]},
 {title:'Money Heist',img:'https://image.tmdb.org/t/p/w500/reEMJA1uzscCbkpeRJeTT2bjqUp.jpg',episodes:[
-{title:'الحلقة 1',src:base+'ForBiggerMeltdowns.mp4'},
-{title:'الحلقة 2',src:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'},
-{title:'الحلقة 3',src:base+'SubaruOutbackOnStreetAndDirt.mp4'}]},
+{title:'الحلقة 1',yt:'_InqQJRqGW4'},{title:'الحلقة 2',yt:'hMANIeyiY54'}]},
 {title:'Wednesday',img:'https://image.tmdb.org/t/p/w500/9PFonBhy4cQy2Jz20NpMygczOkv.jpg',episodes:[
-{title:'الحلقة 1',src:base+'VolkswagenGTIReview.mp4'},
-{title:'الحلقة 2',src:base+'WeAreGoingOnBullrun.mp4'}]},
+{title:'الحلقة 1',yt:'Di310WS8zLk'},{title:'الحلقة 2',yt:'Q73UhUTs6y0'}]},
 {title:'Stranger Things',img:'https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg',episodes:[
-{title:'الحلقة 1',src:base+'WhatCarCanYouGetForAGrand.mp4'},
-{title:'الحلقة 2',src:base+'ForBiggerBlazes.mp4'}]}
+{title:'الحلقة 1',yt:'b9EkMc79ZSU'},{title:'الحلقة 2',yt:'yQEondeGvKo'}]}
 ];
-let hls;
 function card(item,fn){
  const d=document.createElement('div');d.className='card';
  d.innerHTML=`<img src="${item.img}"><p>${item.title}</p>`;
@@ -91,35 +75,22 @@ function card(item,fn){
 }
 movies.forEach(m=>movieRow.appendChild(card(m,playVideo)));
 series.forEach(s=>seriesRow.appendChild(card(s,openSeries)));
-function load(src){
- const v=document.getElementById('video');
- msg.textContent='جاري تحميل الفيديو...';
- if(hls){hls.destroy();hls=null}
- if(src.includes('.m3u8') && window.Hls && Hls.isSupported()){
-   hls=new Hls();hls.loadSource(src);hls.attachMedia(v);
-   hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play());
- }else{
-   v.src=src;v.load();v.play().catch(()=>{msg.textContent='اضغط على زر التشغيل في الفيديو'});
- }
- v.onplaying=()=>msg.textContent='';
- v.onerror=()=>msg.textContent='تعذر تحميل هاد الفيديو، جرب واحد آخر';
+function load(id){
+ player.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1';
 }
 function playVideo(m){
- modal.style.display='block';title.textContent=m.title;episodes.innerHTML='';load(m.src);
+ modal.style.display='block';title.textContent=m.title;episodes.innerHTML='';load(m.yt);
 }
 function openSeries(s){
  modal.style.display='block';title.textContent=s.title;episodes.innerHTML='';
  s.episodes.forEach(ep=>{
    const b=document.createElement('button');b.className='ep';b.textContent='▶ '+ep.title;
-   b.onclick=()=>{title.textContent=s.title+' - '+ep.title;load(ep.src);window.scrollTo(0,0)};
+   b.onclick=()=>{title.textContent=s.title+' - '+ep.title;load(ep.yt);modal.scrollTop=0};
    episodes.appendChild(b);
  });
- load(s.episodes[0].src);
+ load(s.episodes[0].yt);
 }
-function closePlayer(){
- const v=document.getElementById('video');v.pause();v.removeAttribute('src');v.load();
- if(hls)hls.destroy();modal.style.display='none';
-}
+function closePlayer(){player.src='';modal.style.display='none'}
 function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth'})}
 </script>
 </body>
