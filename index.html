@@ -2,10 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>FreeFlix</title>
+<link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css">
+<script src="https://cdn.plyr.io/3.7.8/plyr.polyfilled.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 body{background:#0b0b0f;color:#fff;padding-bottom:70px}
 header{position:fixed;top:0;right:0;left:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:linear-gradient(#000c,transparent)}
 .logo{color:#e50914;font-size:26px;font-weight:900}
@@ -20,9 +23,10 @@ h2{padding:0 16px 12px;font-size:20px}
 .card img{width:128px;height:190px;object-fit:cover;border-radius:10px;background:#222}
 .card p{font-size:14px;margin-top:7px;text-align:center}
 .modal{display:none;position:fixed;inset:0;background:#000;z-index:50;padding-top:52px;overflow-y:auto}
-.close{position:absolute;top:12px;left:14px;background:#e50914;color:#fff;border:0;width:38px;height:38px;border-radius:50%;font-size:20px;z-index:2}
-iframe{width:100%;aspect-ratio:16/9;border:0;background:#000}
+.close{position:absolute;top:12px;left:14px;background:#e50914;color:#fff;border:0;width:38px;height:38px;border-radius:50%;font-size:20px;z-index:3}
+.plyr{--plyr-color-main:#e50914;width:100%;aspect-ratio:16/9;background:#000}
 #title{padding:16px;font-size:20px;font-weight:bold}
+#msg{padding:0 16px 12px;color:#bbb;font-size:14px}
 .ep{display:block;width:calc(100% - 32px);margin:0 16px 10px;padding:14px;text-align:right;background:#1c1c22;color:#fff;border:1px solid #333;border-radius:10px;font-size:16px}
 .bottom{position:fixed;bottom:0;right:0;left:0;background:#111;display:flex;justify-content:space-around;padding:12px;border-top:1px solid #222}
 </style>
@@ -43,54 +47,98 @@ iframe{width:100%;aspect-ratio:16/9;border:0;background:#000}
 
 <div class="modal" id="modal">
 <button class="close" onclick="closePlayer()">×</button>
-<iframe id="player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+<video id="video" playsinline controls preload="none"></video>
 <div id="title"></div>
+<div id="msg"></div>
 <div id="episodes"></div>
 </div>
 
 <div class="bottom"><span>🏠 الرئيسية</span><span onclick="go('movies')">🎬 أفلام</span><span onclick="go('series')">📺 مسلسلات</span></div>
 
 <script>
+const S={
+ mux:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+ tears:'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8',
+ sintel:'https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8',
+ bbb:'https://test-streams.mux.dev/pts_shift/master.m3u8',
+ live:'https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8'
+};
 const movies=[
-{title:'Dune: Part Two',img:'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',yt:'Way9Dexny3w'},
-{title:'John Wick 4',img:'https://image.tmdb.org/t/p/w500/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg',yt:'qEVUtrk8_B4'},
-{title:'Oppenheimer',img:'https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg',yt:'uYPbbksJxIg'},
-{title:'Spider-Verse',img:'https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',yt:'tgB1wUcmbbw'},
-{title:'The Batman',img:'https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg',yt:'mqqft2x_Aa4'}
+{title:'Dune: Part Two',img:'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',src:S.mux},
+{title:'John Wick 4',img:'https://image.tmdb.org/t/p/w500/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg',src:S.tears},
+{title:'Oppenheimer',img:'https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg',src:S.sintel},
+{title:'Spider-Verse',img:'https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',src:S.bbb},
+{title:'The Batman',img:'https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg',src:S.live}
 ];
 const series=[
 {title:'Breaking Bad',img:'https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg',episodes:[
-{title:'الحلقة 1',yt:'HhesaQXLuRY'},{title:'الحلقة 2',yt:'F1HNuAE9WdU'},{title:'الحلقة 3',yt:'XZ8daibM3AE'}]},
+{title:'الحلقة 1',src:S.mux},{title:'الحلقة 2',src:S.tears},{title:'الحلقة 3',src:S.sintel}]},
 {title:'Money Heist',img:'https://image.tmdb.org/t/p/w500/reEMJA1uzscCbkpeRJeTT2bjqUp.jpg',episodes:[
-{title:'الحلقة 1',yt:'_InqQJRqGW4'},{title:'الحلقة 2',yt:'hMANIeyiY54'}]},
+{title:'الحلقة 1',src:S.bbb},{title:'الحلقة 2',src:S.live}]},
 {title:'Wednesday',img:'https://image.tmdb.org/t/p/w500/9PFonBhy4cQy2Jz20NpMygczOkv.jpg',episodes:[
-{title:'الحلقة 1',yt:'Di310WS8zLk'},{title:'الحلقة 2',yt:'Q73UhUTs6y0'}]},
+{title:'الحلقة 1',src:S.tears},{title:'الحلقة 2',src:S.mux}]},
 {title:'Stranger Things',img:'https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg',episodes:[
-{title:'الحلقة 1',yt:'b9EkMc79ZSU'},{title:'الحلقة 2',yt:'yQEondeGvKo'}]}
+{title:'الحلقة 1',src:S.sintel},{title:'الحلقة 2',src:S.bbb}]}
 ];
+
+let hls=null, plyr=null;
+function initPlyr(){
+ if(plyr) return;
+ plyr=new Plyr('#video',{
+  controls:['play-large','rewind','play','fast-forward','progress','current-time','duration','mute','settings','fullscreen'],
+  seekTime:10,
+  fullscreen:{enabled:true,fallback:true,iosNative:true},
+  ratio:'16:9'
+ });
+ plyr.on('enterfullscreen',()=>{
+   if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{});
+ });
+}
+function load(src,poster){
+ initPlyr();
+ const v=document.getElementById('video');
+ msg.textContent='جاري التحميل... إلا تعطل، ضغط على زر التشغيل الكبير';
+ v.poster=poster||'';
+ if(hls){hls.destroy();hls=null}
+ if(src.includes('.m3u8') && window.Hls && Hls.isSupported()){
+   hls=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:30});
+   hls.loadSource(src);
+   hls.attachMedia(v);
+   hls.on(Hls.Events.MANIFEST_PARSED,()=>{v.play().catch(()=>{})});
+   hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)msg.textContent='وقع مشكل في هاد المصدر، جرب فيلم آخر'});
+ }else if(v.canPlayType('application/vnd.apple.mpegurl')){
+   v.src=src; v.play().catch(()=>{});
+ }else{
+   v.src=src; v.play().catch(()=>{});
+ }
+ v.onplaying=()=>msg.textContent='';
+}
 function card(item,fn){
  const d=document.createElement('div');d.className='card';
- d.innerHTML=`<img src="${item.img}"><p>${item.title}</p>`;
+ d.innerHTML=`<img loading="lazy" src="${item.img}"><p>${item.title}</p>`;
  d.onclick=()=>fn(item);return d;
 }
 movies.forEach(m=>movieRow.appendChild(card(m,playVideo)));
 series.forEach(s=>seriesRow.appendChild(card(s,openSeries)));
-function load(id){
- player.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1';
-}
 function playVideo(m){
- modal.style.display='block';title.textContent=m.title;episodes.innerHTML='';load(m.yt);
+ modal.style.display='block';title.textContent=m.title;episodes.innerHTML='';load(m.src,m.img);
 }
 function openSeries(s){
  modal.style.display='block';title.textContent=s.title;episodes.innerHTML='';
  s.episodes.forEach(ep=>{
    const b=document.createElement('button');b.className='ep';b.textContent='▶ '+ep.title;
-   b.onclick=()=>{title.textContent=s.title+' - '+ep.title;load(ep.yt);modal.scrollTop=0};
+   b.onclick=()=>{title.textContent=s.title+' - '+ep.title;load(ep.src,s.img);modal.scrollTop=0};
    episodes.appendChild(b);
  });
- load(s.episodes[0].yt);
+ load(s.episodes[0].src,s.img);
 }
-function closePlayer(){player.src='';modal.style.display='none'}
+function closePlayer(){
+ const v=document.getElementById('video');
+ if(plyr)plyr.pause();
+ if(hls){hls.destroy();hls=null}
+ v.removeAttribute('src');v.load();
+ modal.style.display='none';
+}
 function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth'})}
 </script>
 </body>
