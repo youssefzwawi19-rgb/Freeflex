@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FreeFlix</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b0b0f">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
 body{background:#0b0b0f;color:#fff;padding-bottom:24px}
@@ -21,25 +21,24 @@ input{flex:1;padding:13px;border-radius:10px;border:1px solid #333;background:#1
 #status{text-align:center;color:#bbb;padding:18px;line-height:2}
 .modal{display:none;position:fixed;inset:0;background:#000;z-index:50;padding-top:52px;overflow:auto}
 .close{position:absolute;top:12px;left:14px;background:#e50914;width:38px;height:38px;border-radius:50%;font-size:20px;z-index:3}
-video{width:100%;aspect-ratio:16/9;background:#000}
+iframe{width:100%;aspect-ratio:16/9;border:0;background:#000}
 #title{padding:16px;font-size:19px;font-weight:bold;line-height:1.5}
-#desc{padding:0 16px 24px;color:#bbb;line-height:1.7;font-size:14px}
 </style></head><body>
 <header><div class="logo">FreeFlix</div><button class="red" onclick="addSource()">+ مصدر M3U</button></header>
 
 <div class="search">
-<input id="q" placeholder="🔎 قلب على فيلم...">
-<button class="red" onclick="searchMovies()">قلب</button>
+<input id="q" placeholder="🔎 قلب على فيلم أو مسلسل...">
+<button class="red" onclick="searchAll()">قلب</button>
 </div>
 
 <div class="tabs" id="tabs">
-<button class="active" data-term="action">🔥 أكشن</button>
-<button data-term="comedy">😂 كوميديا</button>
-<button data-term="horror">👻 رعب</button>
-<button data-term="drama">🎭 دراما</button>
-<button data-term="family">🧸 عائلي</button>
-<button data-term="arabic">🇲🇦 عربي</button>
-<button data-series="1">📺 مسلسلات</button>
+<button class="active" data-term="movie trailer action">🔥 أكشن</button>
+<button data-term="film عربي">🇲🇦 عربي</button>
+<button data-term="مسلسل عربي الحلقة">📺 مسلسلات عربية</button>
+<button data-term="movie trailer comedy">😂 كوميديا</button>
+<button data-term="movie trailer horror">👻 رعب</button>
+<button data-term="كرتون عربي">🧸 كرتون</button>
+<button data-term="film marocain">🇲🇦 مغربي</button>
 </div>
 
 <div class="grid" id="grid"></div>
@@ -47,26 +46,93 @@ video{width:100%;aspect-ratio:16/9;background:#000}
 
 <div class="modal" id="modal">
 <button class="close" onclick="closePlayer()">×</button>
-<video id="video" controls playsinline preload="metadata"></video>
-<div id="title"></div><div id="desc"></div>
+<iframe id="player" allowfullscreen allow="autoplay; fullscreen"></iframe>
+<div id="title"></div>
 </div>
 
 <script>
-let custom=[], lastTerm='action';
+// مسح النسخة القديمة المحفوظة
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));
+}
+if(window.caches){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)))}
+
+let custom=[], lastTerm='movie trailer action', page=1;
 try{custom=JSON.parse(localStorage.getItem('freeflix')||'[]')}catch(e){}
 
 document.querySelectorAll('#tabs button').forEach(b=>{
  b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active');
-  if(b.dataset.series)loadSeries();else loadMovies(b.dataset.term);
+  b.classList.add('active');load(b.dataset.term,true);
  };
 });
-q.addEventListener('keydown',e=>{if(e.key==='Enter')searchMovies()});
-function searchMovies(){const s=q.value.trim();if(s)loadMovies(s)}
+q.addEventListener('keydown',e=>{if(e.key==='Enter')searchAll()});
+function searchAll(){const s=q.value.trim();if(s)load(s,true)}
 
 function card(title,img,onclick){
  const d=document.createElement('div');d.className='card';
  d.innerHTML=`<img loading="lazy" src="${img}"><p></p>`;
  d.querySelector('p').textContent=title;
- d.onclick=onclick;grid.appendChild
+ d.onclick=onclick;grid.appendChild(d);
+}
+
+async function load(term,reset){
+ lastTerm=term;
+ if(reset){page=1;grid.innerHTML='';
+  if(custom.length)custom.slice(0,60).forEach(x=>card(x.title,x.img,()=>playCustom(x)));
+ }
+ status.textContent='جاري التحميل...';
+ const url='https://api.dailymotion.com/videos?search='+encodeURIComponent(term)
+  +'&fields=id,title,thumbnail_720_url,duration&limit=60&page='+page
+  +'&sort=visited&languages=ar,fr,en';
+ try{
+  const ctrl=new AbortController();
+  setTimeout(()=>ctrl.abort(),10000);
+  const data=await (await fetch(url,{signal:ctrl.signal})).json();
+  let n=0;
+  (data.list||[]).forEach(v=>{
+   if(!v.thumbnail_720_url)return;n++;
+   card(v.title,v.thumbnail_720_url,()=>play(v));
+  });
+  status.innerHTML=n
+   ?('بانو '+grid.children.length+' عنوان<br><button class="red" onclick="load(lastTerm,false)">⬇ زيد المزيد</button>')
+   :'ما لقينا والو، جرب كلمة أخرى';
+  page++;
+ }catch(e){
+  status.innerHTML='تعذر التحميل<br><button class="red" onclick="load(lastTerm,true)">عاود المحاولة</button>';
+ }
+}
+
+function play(v){
+ modal.style.display='block';title.textContent=v.title;
+ player.src='https://www.dailymotion.com/embed/video/'+v.id+'?autoplay=1&mute=0';
+ modal.scrollTop=0;
+}
+function playCustom(x){
+ modal.style.display='block';title.textContent=x.title;player.src=x.src;modal.scrollTop=0;
+}
+function closePlayer(){player.src='';modal.style.display='none'}
+
+async function addSource(){
+ const url=prompt('لصق رابط M3U ديالك هنا:');if(!url)return;
+ alert('جاري تحميل المصدر...');
+ try{
+  const text=await (await fetch(url)).text();
+  const lines=text.split('\n');let items=[],cur=null;
+  for(const line of lines){
+   if(line.startsWith('#EXTINF')){
+    cur={title:(line.split(',').pop()||'بدون عنوان').trim(),
+         img:(line.match(/tvg-logo="([^"]+)"/)||[])[1]||''};
+   }else if(cur&&line.trim().startsWith('http')){
+    cur.src=line.trim();items.push(cur);cur=null;
+   }
+  }
+  if(!items.length)throw 0;
+  localStorage.setItem('freeflix',JSON.stringify(items.slice(0,1000)));
+  alert('تزادو '+items.length+' عنوان. عاود حدث الصفحة');
+ }catch(e){alert('ما قدرناش نقراو هاد الرابط')}
+}
+
+load(lastTerm,true);
+</script>
+</body></html>
