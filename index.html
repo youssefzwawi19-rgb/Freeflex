@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreeFlix</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#0b0b0f;color:#fff}
+header{position:fixed;top:0;width:100%;padding:15px;background:linear-gradient(#000c,transparent);display:flex;justify-content:space-between;z-index:9}
+.logo{color:#e50914;font-size:28px;font-weight:900}
+input{background:#222;border:1px solid #555;color:#fff;border-radius:20px;padding:8px 14px;width:45%}
+.hero{height:65vh;background:url(https://image.tmdb.org/t/p/original/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg) center/cover;display:flex;align-items:end;padding:25px}
+.hero h1{font-size:42px}.hero p{color:#ddd;margin:10px 0}
+.btn{background:#e50914;color:#fff;border:0;padding:12px 24px;border-radius:8px;font-size:17px}
+h2{margin:22px 15px 10px}
+.row{display:flex;gap:12px;overflow-x:auto;padding:0 15px 10px}
+.card{min-width:140px;cursor:pointer}
+.card img{width:140px;height:210px;object-fit:cover;border-radius:12px}
+.card p{font-size:14px;margin-top:6px}
+#player{display:none;position:fixed;inset:0;background:#000;z-index:20;padding:15px}
+video{width:100%;margin-top:40px;border-radius:12px}
+.close{float:left;background:#e50914;color:#fff;border:0;padding:10px 16px;border-radius:8px}
+</style>
+</head>
+<body>
+<header><div class="logo">FreeFlix</div><input id="s" placeholder="قلب على فيلم..." oninput="search()"></header>
+
+<section class="hero"><div>
+<h1>أفلام ومسلسلات</h1>
+<p>عالمية وعربية، بجودة عالية وصورة واضحة</p>
+<button class="btn" onclick="play(videos[0])">▶ شغل دابا</button>
+</div></section>
+
+<h2>🔥 الأكثر مشاهدة</h2><div class="row" id="r1"></div>
+<h2>🎬 أفلام عالمية</h2><div class="row" id="r2"></div>
+<h2>⭐ مختارات ليك</h2><div class="row" id="r3"></div>
+
+<div id="player">
+<button class="close" onclick="closeP()">✕ سد</button>
+<h2 id="title"></h2>
+<video id="v" controls playsinline></video>
+<p style="color:#aaa;margin-top:12px">تقدر تزيد روابطك الخاصة في الكود في بلاصة videos وغادي تخدم هنا مباشرة.</p>
+</div>
+
+<script>
+const videos=[
+"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"
+];
+const movies=[
+["Avatar","https://image.tmdb.org/t/p/w500/kyeqWdyUXW608qlYkRqosgbbJyK.jpg"],
+["John Wick 4","https://image.tmdb.org/t/p/w500/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg"],
+["Dune","https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg"],
+["Spider-Man","https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg"],
+["Joker","https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg"],
+["Avengers","https://image.tmdb.org/t/p/w500/RYMX2wcKCBAr24UyPD7xwmjaTn.jpg"],
+["Interstellar","https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg"],
+["Inception","https://image.tmdb.org/t/p/w500/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg"]
+];
+function card(m,i){return `<div class="card" onclick="play(videos[${i%4}],'${m[0]}')"><img src="${m[1]}"><p>${m[0]}</p></div>`}
+function fill(id,list){document.getElementById(id).innerHTML=list.map(card).join("")}
+fill("r1",movies);fill("r2",[...movies].reverse());fill("r3",movies.slice(3).concat(movies.slice(0,3)));
+function play(src,t="FreeFlix"){player.style.display="block";title.textContent=t;v.src=src;v.play()}
+function closeP(){v.pause();player.style.display="none"}
+function search(){let q=s.value.toLowerCase();fill("r1",movies.filter(m=>m[0].toLowerCase().includes(q)))}
+</script>
+</body>
+</html>
